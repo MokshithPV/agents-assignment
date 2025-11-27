@@ -89,6 +89,7 @@ class AgentSessionOptions:
     preemptive_generation: bool
     tts_text_transforms: Sequence[TextTransforms] | None
     ivr_detection: bool
+    backchanneling_words: list[str]
 
 
 Userdata_T = TypeVar("Userdata_T")
@@ -129,6 +130,16 @@ class VoiceActivityVideoSampler:
 
 
 DEFAULT_TTS_TEXT_TRANSFORMS: list[TextTransforms] = ["filter_markdown", "filter_emoji"]
+DEFAULT_BACKCHANNELING_WORDS: list[str] = [
+    "yeah",
+    "ok",
+    "okay",
+    "hmm",
+    "uh-huh",
+    "right",
+    "aha",
+    "mhmm",
+]
 
 
 class AgentSession(rtc.EventEmitter[EventTypes], Generic[Userdata_T]):
@@ -159,6 +170,7 @@ class AgentSession(rtc.EventEmitter[EventTypes], Generic[Userdata_T]):
         tts_text_transforms: NotGivenOr[Sequence[TextTransforms] | None] = NOT_GIVEN,
         preemptive_generation: bool = False,
         ivr_detection: bool = False,
+        backchanneling_words: list[str] | None = None,
         conn_options: NotGivenOr[SessionConnectOptions] = NOT_GIVEN,
         loop: asyncio.AbstractEventLoop | None = None,
         # deprecated
@@ -245,6 +257,11 @@ class AgentSession(rtc.EventEmitter[EventTypes], Generic[Userdata_T]):
                 Defaults to ``False``.
             ivr_detection (bool): Whether to detect if the agent is interacting with an IVR system.
                 Default ``False``.
+            backchanneling_words (list[str], optional): List of words to treat as backchanneling
+                (passive acknowledgments like "yeah", "ok", "hmm"). When the agent is speaking,
+                these words will NOT interrupt the agent. When the agent is silent, these words
+                are treated as normal user input. Set to ``None`` to use default list:
+                ``['yeah', 'ok', 'okay', 'hmm', 'uh-huh', 'right', 'aha', 'mhmm']``.
             conn_options (SessionConnectOptions, optional): Connection options for
                 stt, llm, and tts.
             loop (asyncio.AbstractEventLoop, optional): Event loop to bind the
@@ -288,6 +305,9 @@ class AgentSession(rtc.EventEmitter[EventTypes], Generic[Userdata_T]):
             use_tts_aligned_transcript=use_tts_aligned_transcript
             if is_given(use_tts_aligned_transcript)
             else None,
+            backchanneling_words=(
+                backchanneling_words if backchanneling_words is not None else DEFAULT_BACKCHANNELING_WORDS
+            ),
         )
         self._conn_options = conn_options or SessionConnectOptions()
         self._started = False
